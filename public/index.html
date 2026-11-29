@@ -61,7 +61,10 @@ th{color:var(--muted);font-weight:700}
 .pct{font-weight:800;font-variant-numeric:tabular-nums}
 .legend{font-size:.85rem;color:var(--muted);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 4px 0 10px}
-.top{margin:14px 0 0;padding:12px 14px;background:var(--track);border-radius:8px}
+.top{margin:0 0 14px;padding:14px 16px;background:#FBE9E5;border-left:6px solid var(--red);border-radius:8px;font-size:1.08rem}
+.top b{color:var(--red)}
+tr.peak td{background:#FBE9E5;font-weight:700}
+tr.peak td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:.85rem}
 [hidden]{display:none!important}
 </style>
@@ -119,13 +122,13 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     <input type="file" id="file" accept=".csv,text/csv" hidden>
     <span class="status" id="day-status">아직 연 파일이 없습니다.</span>
   </div>
-  <div class="table-wrap" id="report"></div>
-  <p class="legend" id="legend" hidden>1분마다 한 칸<i style="background:var(--red)"></i>졸음 의심<i style="background:var(--green);opacity:.75"></i>깨어있음</p>
   <p class="top" id="top" hidden></p>
+  <div class="table-wrap" id="report"></div>
+  <p class="legend" id="legend" hidden>1분마다 한 칸<i style="background:var(--red)"></i>졸음 의심<i style="background:var(--green);opacity:.75"></i>깨어있음 · 강조된 줄이 가장 높은 수업</p>
 </section>
 </main>
 
-<footer>졸음 신호등 v1.0 · 한 교실 이틀(2026.11.17·19) 데이터로 학습한 모델이라 다른 교실에서는 결과가 달라질 수 있습니다. · <span id="loadtime"></span></footer>
+<footer>졸음 신호등 v1.1 · 한 교실 이틀(2026.11.17·19) 데이터로 학습한 모델이라 다른 교실에서는 결과가 달라질 수 있습니다. · <span id="loadtime"></span></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -233,14 +236,18 @@ async function runDay(text, name){
   const short = d => { const m = d.match(/(\d+)월\s*(\d+)일\s*\((.)/); return m ? `${m[1]}/${m[2]}(${m[3]})` : d; };
   let html = '<table><thead><tr><th>날짜</th><th>교시</th><th>1분 단위 판정</th><th>졸음 의심</th></tr></thead><tbody>';
   let top = null;
+  for (const g of groups.values()) {                       // v1.1: 가장 높은 수업을 먼저 찾음
+    const p = Math.round(g.cells.filter(Boolean).length / g.cells.length * 100);
+    if (!top || p > top.p) top = {...g, p};
+  }
   for (const g of groups.values()) {
     const n = g.cells.length, d = g.cells.filter(Boolean).length, p = Math.round(d / n * 100);
-    if (!top || p > top.p) top = {...g, p};
-    html += `<tr><td>${short(g.day)}</td><td>${g.period}</td><td><div class="band">${g.cells.map(c => `<i class="${c ? 'd' : ''}"></i>`).join('')}</div></td><td><span class="pct" style="color:${p >= 50 ? 'var(--red)' : 'var(--ink)'}">${p}%</span> <small>(${d}/${n}분)</small></td></tr>`;
+    const peak = g.day === top.day && g.period === top.period;
+    html += `<tr${peak ? ' class="peak"' : ''}><td>${short(g.day)}</td><td>${g.period}</td><td><div class="band">${g.cells.map(c => `<i class="${c ? 'd' : ''}"></i>`).join('')}</div></td><td><span class="pct" style="color:${p >= 50 ? 'var(--red)' : 'var(--ink)'}">${p}%</span> <small>(${d}/${n}분)</small></td></tr>`;
   }
   $('report').innerHTML = html + '</tbody></table>';
   $('legend').hidden = false; $('top').hidden = false;
-  $('top').innerHTML = `가장 졸음 의심이 많았던 수업: <b>${short(top.day)} ${top.period}</b> — ${top.p}%`;
+  $('top').innerHTML = `가장 졸음 의심이 많았던 수업: <b>${short(top.day)} ${top.period} — ${top.p}%</b>`;
   $('day-status').textContent = `${name} · ${rows.length}행 판정 완료`;
   $('export').disabled = false;
 }
