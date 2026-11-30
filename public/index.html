@@ -66,22 +66,18 @@ th{color:var(--muted);font-weight:700}
 tr.peak td{background:#FBE9E5;font-weight:700}
 tr.peak td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:.85rem}
-.cls-top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:18px}
-.cls-top label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.92rem}
-.cls-top select{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;min-width:220px}
-.start{font:inherit;font-weight:800;font-size:1.15rem;padding:12px 26px;border-radius:12px;border:none;background:var(--green);color:#fff;cursor:pointer}
-.start.stop{background:var(--red)}
-.clock{font-size:1.05rem;color:var(--muted);margin:0 0 10px}
-.clock b{color:var(--ink);font-size:1.6rem;font-variant-numeric:tabular-nums}
-.live{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
-@media (max-width:820px){.live{grid-template-columns:1fr}}
-.readings{font-size:.9rem;color:var(--muted);margin-top:10px}
-.band.big{height:26px;min-width:0;margin-top:8px}
-.band.big i{background:var(--track);opacity:1}
-.band.big i.a{background:var(--green);opacity:.8}
-.band.big i.d{background:var(--red)}
-.summary{margin-top:14px;padding:14px 16px;border-radius:8px;background:#FBE9E5;border-left:6px solid var(--red);font-size:1.05rem}
-.src{font-size:.85rem;color:var(--muted);margin:14px 0 0}
+.mapgrid{display:grid;grid-template-columns:140px repeat(3,1fr);gap:8px;margin-top:6px}
+.mapgrid .h{font-weight:700;color:var(--ink);font-size:1rem;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:4px}
+.mapgrid .h small{font-weight:400;color:var(--muted);font-size:.8rem}
+.mapgrid .rh{justify-content:center;align-items:flex-start;text-align:left}
+.cell{border:2px solid transparent;border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;color:#fff;font:inherit;line-height:1.3}
+.cell b{display:block;font-size:1.9rem;font-variant-numeric:tabular-nums}
+.cell small{display:block;font-size:.85rem;opacity:.95}
+.cell.hi{background:var(--red)}.cell.mid{background:var(--amber)}.cell.lo{background:var(--green)}.cell.none{background:var(--track);color:var(--muted);cursor:default}
+.cell[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px #fff inset}
+.detail{margin-top:16px}
+.keypoint{margin:0 0 16px;padding:12px 14px;background:var(--track);border-radius:8px}
+@media (max-width:700px){.mapgrid{grid-template-columns:90px repeat(3,1fr)}.cell b{font-size:1.4rem}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -92,35 +88,24 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
 </div></header>
 
 <nav role="tablist">
-  <button role="tab" id="tab-class" aria-selected="true" aria-controls="class">수업 시작</button>
+  <button role="tab" id="tab-map" aria-selected="true" aria-controls="map">조건 지도</button>
   <button role="tab" id="tab-now" aria-selected="false" aria-controls="now">직접 입력</button>
   <button role="tab" id="tab-day" aria-selected="false" aria-controls="day">하루 리포트</button>
 </nav>
 
 <main>
-<section class="sheet" id="class" role="tabpanel" aria-labelledby="tab-class">
-  <h2>수업 시작 버튼 하나로 1분마다 자동 판정</h2>
-  <p class="hint">수업을 고르고 시작을 누르면, 몇 분째인지와 점심 전·후는 앱이 알아서 계산합니다.</p>
-  <div class="cls-top">
-    <label>수업 (센서 기록)<select id="cls-pick"><option>불러오는 중…</option></select></label>
-    <label>속도<select id="cls-speed"><option value="60000">실제 속도 (1분마다)</option><option value="1000" selected>빠르게 보기 (1초 = 1분)</option></select></label>
-    <button class="start" id="cls-start" type="button">▶ 수업 시작</button>
+<section class="sheet" id="map" role="tabpanel" aria-labelledby="tab-map">
+  <h2>조건별 졸음 지도 — 밝기와 소음만 보면 됩니다</h2>
+  <p class="hint">DS가 측정한 실제 수업 기록을 1분마다 AI로 판정해, 밝기 × 소음 조건별로 졸음 의심 비율을 모았습니다. 지금 교실과 가장 가까운 칸을 보세요.</p>
+  <p class="keypoint" id="map-key">계산 중…</p>
+  <div class="mapgrid" id="map-grid" aria-live="polite"></div>
+  <div class="action detail" id="map-detail"><b>칸을 눌러 보세요</b>그 조건에서 실제로 몇 분이 졸음 의심이었는지와 할 일이 나옵니다.</div>
+  <div class="upload" style="margin-top:16px">
+    <span class="status" id="map-src">데이터: DS 측정 기록 (2026.11.17·19, 500분)</span>
+    <button class="btn ghost" id="map-pick" type="button">다른 측정 파일로 보기</button>
+    <input type="file" id="map-file" accept=".csv,text/csv" hidden>
   </div>
-  <div class="live" aria-live="polite">
-    <div>
-      <p class="clock" id="cls-clock">시작 전</p>
-      <div class="signal wait" id="cls-signal"><div class="state" id="cls-state">대기 중</div><div class="prob" id="cls-prob">수업 시작을 누르세요</div></div>
-      <p class="readings" id="cls-read"></p>
-    </div>
-    <div>
-      <div class="action" id="cls-action"><b>할 일</b>수업이 시작되면 여기에 안내가 나옵니다.</div>
-      <p class="hint" style="margin:14px 0 0">1분마다 한 칸 · <span style="color:var(--red)">■</span> 졸음 의심 <span style="color:var(--green)">■</span> 깨어있음</p>
-      <div class="band big" id="cls-band"></div>
-      <div class="summary" id="cls-summary" hidden></div>
-    </div>
-  </div>
-  <p class="src">지금은 마이크로비트 대신 DS가 실제로 측정한 수업 기록(2026.11.17·19)을 1분씩 재생해 판정합니다. ‘졸음 의심’은 움직임 기준 추정입니다.</p>
-  <p class="err" id="cls-err" hidden></p>
+  <p class="err" id="map-err" hidden></p>
 </section>
 
 <section class="sheet" id="now" role="tabpanel" aria-labelledby="tab-now" hidden>
@@ -170,7 +155,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
 </section>
 </main>
 
-<footer>졸음 신호등 v1.2 · 한 교실 이틀(2026.11.17·19) 데이터로 학습한 모델이라 다른 교실에서는 결과가 달라질 수 있습니다. · <span id="loadtime"></span></footer>
+<footer>졸음 신호등 v1.3 · 한 교실 이틀(2026.11.17·19) 데이터로 학습한 모델이라 다른 교실에서는 결과가 달라질 수 있습니다. · <span id="loadtime"></span></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -191,7 +176,7 @@ let afterLunch = 0, timer = null, seq = 0;
 // 탭
 document.querySelectorAll('[role=tab]').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', x === t));
-  ['class','now','day'].forEach(p => { $(p).hidden = t.id !== 'tab-' + p; });
+  ['map','now','day'].forEach(p => { $(p).hidden = t.id !== 'tab-' + p; });
 }));
 
 // 지금 교실 (F-01, F-02, F-04, F-06)
@@ -301,66 +286,72 @@ $('export').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '졸음판정결과.csv'; a.click();
 });
 
-// 수업 시작 모드 (F-07): 시작 버튼 → 1분마다 자동 판정 (DS 기록 재생)
-let clsData = null, clsTimer = null, clsIdx = 0, clsRows = [], clsHits = 0;
-const shortDay = d => { const m = d.match(/(\d+)월\s*(\d+)일\s*\((.)/); return m ? `${m[1]}/${m[2]}(${m[3]})` : d; };
-async function loadClasses(){
-  try {
-    const text = (await (await fetch('/sample_data.csv')).text()).replace(/^\uFEFF/, '');
-    const lines = text.split(/\r?\n/).filter(l => l.trim()), head = split(lines[0]);
-    const ix = n => head.indexOf(n), groups = new Map();
-    for (const line of lines.slice(1)) {
-      const v = split(line), key = v[ix('날짜')] + '|' + v[ix('교시')];
-      if (!groups.has(key)) groups.set(key, {day: v[ix('날짜')], period: v[ix('교시')], rows: []});
-      groups.get(key).rows.push({lux:+v[ix('조도')], noise_avg:+v[ix('노이즈평균')], noise_max:+v[ix('최대노이즈')]});
-    }
-    clsData = [...groups.values()];
-    $('cls-pick').innerHTML = clsData.map((g, i) => `<option value="${i}">${shortDay(g.day)} ${g.period}</option>`).join('');
-    const pick = clsData.findIndex(g => /11월 17일/.test(g.day) && /^5교시/.test(g.period));
-    if (pick >= 0) $('cls-pick').value = pick;
-  } catch { $('cls-err').hidden = false; $('cls-err').textContent = '수업 기록을 불러오지 못했습니다.'; }
-}
-function clsStop(done){
-  clearInterval(clsTimer); clsTimer = null;
-  $('cls-start').textContent = '▶ 수업 시작'; $('cls-start').classList.remove('stop');
-  $('cls-pick').disabled = $('cls-speed').disabled = false;
-  if (done && clsIdx > 0) {
-    const p = Math.round(clsHits / clsIdx * 100);
-    $('cls-summary').hidden = false;
-    const full = clsIdx >= clsRows.length;
-    $('cls-summary').innerHTML = (full ? '수업 끝' : `수업 종료 (${clsIdx}분째에서 멈춤)`) + ` — 졸음 의심 <b>${clsHits}/${clsIdx}분 (${p}%)</b>`;
+// 조건 지도 (F-07): 실제 기록을 AI로 판정해 밝기 × 소음 조건별로 모음
+const LIGHT = [['어두움','불 끔 · 550 미만',0,550],['중간','550~849',550,850],['밝음','불 켬 · 850 이상',850,1e9]];
+const NOISE = [['조용함','평균 소음 10 미만',0,10],['보통','10~13',10,14],['시끄러움','14 이상',14,1e9]];
+let mapCells = null;
+function parseRows(text){
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  const head = split(lines[0]); const need = ['조도','노이즈평균','최대노이즈','교시'];
+  const miss = need.filter(n => !head.includes(n)); if (miss.length) throw new Error(`${miss.join(', ')} 열이 없습니다`);
+  const ix = n => head.indexOf(n), dayI = head.indexOf('날짜'), count = {}, rows = [];
+  for (const line of lines.slice(1)) {
+    const v = split(line), period = v[ix('교시')], key = (dayI >= 0 ? v[dayI] : '') + '|' + period;
+    count[key] = count[key] || 0;
+    const r = {lux:+v[ix('조도')], noise_avg:+v[ix('노이즈평균')], noise_max:+v[ix('최대노이즈')], minute:Math.min(count[key], 60), after_lunch:/^[56]교시/.test(period) ? 1 : 0};
+    count[key]++;
+    if (period && ![r.lux, r.noise_avg, r.noise_max].some(Number.isNaN)) rows.push(r);
   }
+  if (!rows.length) throw new Error('읽을 수 있는 행이 없습니다');
+  return rows;
 }
-async function clsStep(){
-  if (clsIdx >= clsRows.length) return clsStop(true);
-  const g = clsData[+$('cls-pick').value], i = clsIdx++;
-  const r = {...clsRows[i], minute: i, after_lunch: /^[56]교시/.test(g.period) ? 1 : 0};  // 몇 분째·점심 후 자동
+async function buildMap(text, label){
+  $('map-err').hidden = true; $('map-key').textContent = '계산 중…';
   try {
-    const out = await post(r);
-    $('cls-err').hidden = true;
-    if (out.drowsy) clsHits++;
-    $('cls-clock').innerHTML = `${shortDay(g.day)} ${g.period} · <b>${i + 1}분째</b> / ${clsRows.length}분`;
-    $('cls-signal').className = 'signal ' + (out.drowsy ? 'red' : 'green');
-    $('cls-state').textContent = out.drowsy ? '졸음 의심' : '깨어있음';
-    $('cls-prob').textContent = `졸음 의심 확률 ${Math.round(out.prob * 100)}% (기준 50%) · 추정`;
-    const t = out.tip ? TIPS[out.tip] : ['지금은 괜찮습니다', '따로 손쓸 필요가 없습니다.'];
-    $('cls-action').innerHTML = `<b>${t[0]}</b>${t[1]}`;
-    $('cls-read').textContent = `이번 1분 센서 값(기록): 조도 ${r.lux} · 평균 소음 ${r.noise_avg} · 최대 소음 ${r.noise_max}`;
-    $('cls-band').children[i].className = out.drowsy ? 'd' : 'a';
-  } catch (e) { $('cls-err').hidden = false; $('cls-err').textContent = '판정을 받지 못했습니다: ' + e.message; }
-  if (clsIdx >= clsRows.length) clsStop(true);
+    const rows = parseRows(text);
+    const res = (await post({rows})).results;
+    mapCells = LIGHT.map(L => NOISE.map(N => ({L, N, n:0, d:0})));
+    rows.forEach((r, k) => {
+      const li = LIGHT.findIndex(L => r.lux >= L[2] && r.lux < L[3]), ni = NOISE.findIndex(N => r.noise_avg >= N[2] && r.noise_avg < N[3]);
+      const c = mapCells[li][ni]; c.n++; if (res[k].drowsy) c.d++;
+    });
+    let html = '<div></div>' + NOISE.map(N => `<div class="h">${N[0]}<small>${N[1]}</small></div>`).join('');
+    mapCells.forEach((row, li) => {
+      html += `<div class="h rh">${LIGHT[li][0]}<small>${LIGHT[li][1]}</small></div>`;
+      row.forEach((c, ni) => {
+        if (!c.n) { html += '<button class="cell none" disabled>기록 없음</button>'; return; }
+        const p = Math.round(c.d / c.n * 100), cls = p >= 50 ? 'hi' : p >= 20 ? 'mid' : 'lo';
+        html += `<button class="cell ${cls}" data-li="${li}" data-ni="${ni}" aria-pressed="false"><b>${p}%</b><small>${c.d}/${c.n}분 졸음 의심</small></button>`;
+      });
+    });
+    $('map-grid').innerHTML = html;
+    $('map-grid').querySelectorAll('.cell[data-li]').forEach(b => b.addEventListener('click', () => showCell(+b.dataset.li, +b.dataset.ni, b)));
+    const flat = mapCells.flat().filter(c => c.n >= 30).map(c => ({...c, p: c.d / c.n}));   // 기록이 충분한 칸만
+    const hi = flat.reduce((a, b) => (b.p > a.p || (b.p === a.p && b.n > a.n)) ? b : a);
+    const lo = flat.reduce((a, b) => (b.p < a.p || (b.p === a.p && b.n > a.n)) ? b : a);
+    $('map-key').innerHTML = `기록 30분 이상인 칸 중 가장 졸린 조건: <b>${hi.L[0]} · ${hi.N[0]}</b> (${Math.round(hi.p*100)}%) · 가장 깨어있는 조건: <b>${lo.L[0]} · ${lo.N[0]}</b> (${Math.round(lo.p*100)}%)`;
+    $('map-src').textContent = `데이터: ${label} (${rows.length}분)`;
+    $('map-detail').innerHTML = '<b>칸을 눌러 보세요</b>그 조건에서 실제로 몇 분이 졸음 의심이었는지와 할 일이 나옵니다.';
+  } catch (e) { $('map-err').hidden = false; $('map-err').textContent = '지도를 만들지 못했습니다: ' + e.message; }
 }
-$('cls-start').addEventListener('click', () => {
-  if (clsTimer) return clsStop(true);
-  if (!clsData) return;
-  clsRows = clsData[+$('cls-pick').value].rows; clsIdx = 0; clsHits = 0;
-  $('cls-band').innerHTML = clsRows.map(() => '<i></i>').join('');
-  $('cls-summary').hidden = true;
-  $('cls-start').textContent = '■ 수업 종료'; $('cls-start').classList.add('stop');
-  $('cls-pick').disabled = $('cls-speed').disabled = true;
-  clsStep(); clsTimer = setInterval(clsStep, +$('cls-speed').value);
+function showCell(li, ni, btn){
+  $('map-grid').querySelectorAll('.cell').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  const c = mapCells[li][ni], p = Math.round(c.d / c.n * 100);
+  let tip;
+  if (p < 20) tip = '이 조건에서는 대부분 깨어있었습니다. 따로 손쓸 필요가 없습니다.';
+  else if (li === 0) tip = '교실이 어둡습니다. 불을 켜 주세요. 같은 소음이라도 밝은 교실에서는 졸음 의심이 크게 줄었습니다.';
+  else if (ni === 0) tip = '교실이 조용합니다. 짧은 토의나 자리에서 일어나는 활동을 넣어 보세요.';
+  else tip = '불을 더 밝게 하거나 활동을 바꿔 보세요. 밝은 교실에서는 같은 소음에서도 졸음 의심이 거의 없었습니다.';
+  const few = c.n < 15 ? ' (기록이 적어 참고만 하세요)' : '';
+  $('map-detail').innerHTML = `<b>${LIGHT[li][0]} · ${NOISE[ni][0]}: 실제 ${c.n}분 중 ${c.d}분이 졸음 의심 (${p}%)${few}</b>${tip}`;
+}
+fetch('/sample_data.csv').then(r => r.text()).then(t => buildMap(t, 'DS 측정 기록 (2026.11.17·19)'))
+  .catch(() => { $('map-err').hidden = false; $('map-err').textContent = '기록을 불러오지 못했습니다.'; });
+$('map-pick').addEventListener('click', () => $('map-file').click());
+$('map-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader(); rd.onload = () => buildMap(String(rd.result), f.name); rd.readAsText(f, 'utf-8');
 });
-loadClasses();
 
 setScene(1);
 addEventListener('load', () => setTimeout(() => {
